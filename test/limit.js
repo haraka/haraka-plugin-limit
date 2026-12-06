@@ -1,10 +1,10 @@
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 
-const { after, before, beforeEach, describe, it } = require('node:test')
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const constants = require('haraka-constants')
+import * as constants from '@haraka/constants'
 
-const { bare, conn, configured, hook, redisPlugin } = require('./helpers')
+import { bare, conn, configured, hook, redisPlugin } from './helpers.js'
 
 const { DENYSOFT, DENYSOFTDISCONNECT } = constants
 
@@ -142,6 +142,13 @@ describe('check_concurrency', () => {
   it('records concurrent.unset when the count is not a number', async () => {
     plugin.cfg.concurrency = { max: 5 }
     c.results.add(plugin, { concurrent_count: 'nope' })
+    const { rc } = await hook(plugin, 'check_concurrency', c)
+    assert.equal(rc, undefined)
+    assert.equal(c.results.get(plugin).err.join(' '), 'concurrent.unset')
+  })
+
+  it('continues when redis never set a count', async () => {
+    plugin.cfg.concurrency = { max: 5 }
     const { rc } = await hook(plugin, 'check_concurrency', c)
     assert.equal(rc, undefined)
     assert.equal(c.results.get(plugin).err.join(' '), 'concurrent.unset')
