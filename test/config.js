@@ -1,8 +1,8 @@
-const assert = require('node:assert/strict')
-const { before, describe, it } = require('node:test')
-const { makePlugin } = require('haraka-test-fixtures')
+import assert from 'node:assert/strict'
+import { before, describe, it } from 'node:test'
+import { makePlugin } from '@haraka/test-fixtures'
 
-const { bare } = require('./helpers')
+import { bare } from './helpers.js'
 
 const default_config = {
   main: { tarpit_delay: 0 },
@@ -27,7 +27,10 @@ describe('plugin_setup', () => {
   let plugin
 
   before(() => {
-    plugin = makePlugin('index', { configDir: __dirname, register: false })
+    plugin = makePlugin('index', {
+      configDir: import.meta.dirname,
+      register: false,
+    })
   })
 
   it('loads config', () => {

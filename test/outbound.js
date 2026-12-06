@@ -1,10 +1,10 @@
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 
-const { after, before, beforeEach, describe, it } = require('node:test')
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const constants = require('haraka-constants')
+import * as constants from '@haraka/constants'
 
-const { bare, hook, redisPlugin } = require('./helpers')
+import { bare, hook, redisPlugin } from './helpers.js'
 
 describe('outbound', () => {
   let plugin

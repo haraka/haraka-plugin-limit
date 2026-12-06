@@ -1,10 +1,10 @@
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 
-const { beforeEach, describe, it } = require('node:test')
+import { beforeEach, describe, it } from 'node:test'
 
-const { makePlugin } = require('haraka-test-fixtures')
+import { makePlugin } from '@haraka/test-fixtures'
 
-const { bare, redisPlugin } = require('./helpers')
+import { bare, redisPlugin } from './helpers.js'
 
 describe('inheritance', () => {
   let plugin

@@ -1,7 +1,7 @@
-const constants = require('haraka-constants')
-const ipaddr = require('ipaddr.js')
+import * as constants from '@haraka/constants'
+import ipaddr from 'ipaddr.js'
 
-exports.register = function () {
+export function register() {
   this.inherits('haraka-plugin-redis')
 
   this.load_limit_ini()
@@ -72,7 +72,7 @@ exports.register = function () {
   }
 }
 
-exports.load_limit_ini = function () {
+export function load_limit_ini() {
   this.cfg = this.config.get(
     'limit.ini',
     {
@@ -105,11 +105,11 @@ exports.load_limit_ini = function () {
   this.merge_redis_ini()
 }
 
-exports.shutdown = function () {
+export function shutdown() {
   if (this.db) this.db.quit()
 }
 
-exports.max_unrecognized_commands = function (next, connection, cmd) {
+export function max_unrecognized_commands(next, connection, cmd) {
   if (!this.cfg.unrecognized_commands) return next()
 
   // in case limit is in config/plugins before the AUTH plugin(s)
@@ -138,7 +138,7 @@ exports.max_unrecognized_commands = function (next, connection, cmd) {
   this.penalize(connection, true, 'Too many unrecognized commands', next)
 }
 
-exports.max_errors = function (next, connection) {
+export function max_errors(next, connection) {
   if (!this.cfg.errors) return next() // disabled in config
 
   const max = parseFloat(this.cfg.errors.max)
@@ -150,7 +150,7 @@ exports.max_errors = function (next, connection) {
   this.penalize(connection, true, 'Too many errors', next)
 }
 
-exports.max_recipients = function (next, connection, params) {
+export function max_recipients(next, connection) {
   if (!this.cfg.recipients) return next() // disabled in config
 
   const max = this.get_limit('recipients', connection)
@@ -165,7 +165,7 @@ exports.max_recipients = function (next, connection, params) {
   this.penalize(connection, false, 'Too many recipient attempts', next)
 }
 
-exports.get_history_limit = function (type, connection) {
+export function get_history_limit(type, connection) {
   const history_cfg = `${type}_history`
   if (!this.cfg[history_cfg] || !this.cfg[history_cfg].enabled) return
 
@@ -196,7 +196,7 @@ exports.get_history_limit = function (type, connection) {
   return this.cfg[history_cfg].none
 }
 
-exports.get_limit = function (type, connection) {
+export function get_limit(type, connection) {
   if (type === 'recipients') {
     if (connection.relaying && this.cfg.recipients.max_relaying) {
       return this.cfg.recipients.max_relaying
@@ -211,7 +211,7 @@ exports.get_limit = function (type, connection) {
   return this.cfg[type].max ?? this.cfg[type].default
 }
 
-exports.conn_concur_incr = async function (next, connection) {
+export async function conn_concur_incr(next, connection) {
   if (!this.db) return next()
   if (!this.cfg.concurrency) return next()
 
@@ -242,7 +242,7 @@ exports.conn_concur_incr = async function (next, connection) {
   next()
 }
 
-exports.get_concurrency_key = function (connection) {
+export function get_concurrency_key(connection) {
   return `concurrency|${connection.remote.ip}`
 }
 
@@ -258,7 +258,7 @@ const stale_key_families = [
 // One-time startup sweep: arm the family TTL on any orphan so it self-clears.
 // Arm rather than delete so an in-flight key's counter is never dropped; an
 // active key simply re-arms its own TTL on the next write.
-exports.prune_stale_keys = async function (next) {
+export async function prune_stale_keys(next) {
   if (!this.db) return next()
 
   try {
@@ -278,7 +278,7 @@ exports.prune_stale_keys = async function (next) {
   next()
 }
 
-exports.check_concurrency = function (next, connection) {
+export function check_concurrency(next, connection) {
   const max = this.get_limit('concurrency', connection)
   if (Number(max) === 0) return next() // 0 = unlimited, not a misconfiguration
   if (!max || isNaN(max)) {
@@ -286,7 +286,8 @@ exports.check_concurrency = function (next, connection) {
     return next()
   }
 
-  const count = parseInt(connection.results.get(this.name).concurrent_count)
+  // unset when redis was unavailable at connect_init
+  const count = parseInt(connection.results.get(this)?.concurrent_count)
   if (isNaN(count)) {
     connection.results.add(this, { err: 'concurrent.unset' })
     return next()
@@ -301,7 +302,7 @@ exports.check_concurrency = function (next, connection) {
   this.penalize(connection, true, 'Too many concurrent connections', next)
 }
 
-exports.penalize = function (connection, disconnect, msg, next) {
+export function penalize(connection, disconnect, msg, next) {
   const code = disconnect ? constants.DENYSOFTDISCONNECT : constants.DENYSOFT
 
   if (!this.cfg.main.tarpit_delay) return next(code, msg)
@@ -315,7 +316,7 @@ exports.penalize = function (connection, disconnect, msg, next) {
   }, delay * 1000)
 }
 
-exports.conn_concur_decr = async function (next, connection) {
+export async function conn_concur_decr(next, connection) {
   if (!this.db) return next()
   if (!this.cfg.concurrency) return next()
 
@@ -331,7 +332,7 @@ exports.conn_concur_decr = async function (next, connection) {
   next()
 }
 
-exports.get_host_key = function (type, connection) {
+export function get_host_key(type, connection) {
   if (!this.cfg[type]) {
     connection.results.add(this, { err: `${type}: not configured` })
     return
@@ -388,7 +389,7 @@ exports.get_host_key = function (type, connection) {
   return [ip, 0]
 }
 
-exports.get_mail_key = function (type, mail) {
+export function get_mail_key(type, mail) {
   if (!this.cfg[type] || !mail) return
 
   // Full e-mail address (e.g. smf@fsl.com)
@@ -418,7 +419,7 @@ exports.get_mail_key = function (type, mail) {
   return [email, 0]
 }
 
-exports.get_domain_key = function (type, domain) {
+export function get_domain_key(type, domain) {
   if (!this.cfg[type] || !domain) return [domain, 0]
 
   const parts = domain.toLowerCase().split('.')
@@ -472,7 +473,7 @@ function getLimit(value) {
   return parseInt(match[1], 10)
 }
 
-exports.rate_limit = async function (connection, key, value) {
+export async function rate_limit(connection, key, value) {
   if (value === 0) {
     // Limit disabled for this host
     connection.loginfo(this, `rate limit disabled for: ${key}`)
@@ -504,30 +505,36 @@ exports.rate_limit = async function (connection, key, value) {
   }
 }
 
-exports.rate_rcpt_host_incr = async function (next, connection) {
+export async function rate_rcpt_host_incr(next, connection) {
   if (!this.db) return next()
 
   const [key, value] = this.get_host_key('rate_rcpt_host', connection) ?? []
   if (!key || !value) return next()
 
+  // Checked before INCR: a counter whose EXPIRE then fails never resets.
+  const ttl = getTTL(value)
+  if (!ttl) {
+    connection.results.add(this, { err: `rate_rcpt_host:syntax:${value}` })
+    return next()
+  }
+
   try {
     const newval = await this.db.incr(`rate_rcpt_host:${key}`)
-    if (newval === 1)
-      await this.db.expire(`rate_rcpt_host:${key}`, getTTL(value))
+    if (newval === 1) await this.db.expire(`rate_rcpt_host:${key}`, ttl)
   } catch (err) {
     connection.results.add(this, { err })
   }
   next()
 }
 
-exports.rate_rcpt_host_enforce = async function (next, connection) {
+export async function rate_rcpt_host_enforce(next, connection) {
   if (!this.db) return next()
 
   const [key, value] = this.get_host_key('rate_rcpt_host', connection) ?? []
   if (!key || !value) return next()
 
   const limit = getLimit(value)
-  if (!limit) {
+  if (!limit || !getTTL(value)) {
     connection.results.add(this, { err: `rate_rcpt_host:syntax:${value}` })
     return next()
   }
@@ -550,7 +557,7 @@ exports.rate_rcpt_host_enforce = async function (next, connection) {
   }
 }
 
-exports.rate_conn_incr = async function (next, connection) {
+export async function rate_conn_incr(next, connection) {
   if (!this.db) return next()
 
   const [key, value] = this.get_host_key('rate_conn', connection) ?? []
@@ -572,7 +579,7 @@ exports.rate_conn_incr = async function (next, connection) {
   next()
 }
 
-exports.rate_conn_enforce = async function (next, connection) {
+export async function rate_conn_enforce(next, connection) {
   if (!this.db) return next()
 
   const [key, value] = this.get_host_key('rate_conn', connection) ?? []
@@ -620,7 +627,7 @@ exports.rate_conn_enforce = async function (next, connection) {
   }
 }
 
-exports.rate_rcpt_sender = async function (next, connection, params) {
+export async function rate_rcpt_sender(next, connection) {
   const [key, value] =
     this.get_mail_key('rate_rcpt_sender', connection.transaction.mail_from) ??
     []
@@ -637,7 +644,7 @@ exports.rate_rcpt_sender = async function (next, connection, params) {
   this.penalize(connection, false, 'rcpt rate limit exceeded', next)
 }
 
-exports.rate_rcpt_null = async function (next, connection, params) {
+export async function rate_rcpt_null(next, connection, params) {
   if (!params) return next()
   if (Array.isArray(params)) params = params[0]
   // Only applies to messages from the null sender (DSN/MDN traffic).
@@ -654,7 +661,7 @@ exports.rate_rcpt_null = async function (next, connection, params) {
   this.penalize(connection, false, 'null recip rate limit', next)
 }
 
-exports.rate_rcpt = async function (next, connection, params) {
+export async function rate_rcpt(next, connection, params) {
   const plugin = this
   if (Array.isArray(params)) params = params[0]
 
@@ -683,7 +690,7 @@ function getOutKey(domain) {
   return `outbound-rate:${domain}`
 }
 
-exports.outbound_increment = async function (next, hmail) {
+export async function outbound_increment(next, hmail) {
   if (!this.db) return next()
 
   const outDom = getOutDom(hmail)
@@ -711,7 +718,7 @@ exports.outbound_increment = async function (next, hmail) {
   }
 }
 
-exports.outbound_decrement = async function (next, hmail) {
+export async function outbound_decrement(next, hmail) {
   if (!this.db) return next()
 
   const domain = getOutDom(hmail)
@@ -725,7 +732,7 @@ exports.outbound_decrement = async function (next, hmail) {
   next()
 }
 
-exports.rate_outbound = async function (next, hmail) {
+export async function rate_outbound(next, hmail) {
   if (!this.db) return next()
 
   const domain = getOutDom(hmail)

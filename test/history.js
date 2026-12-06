@@ -1,8 +1,8 @@
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 
-const { describe, it } = require('node:test')
+import { describe, it } from 'node:test'
 
-const { bare, conn } = require('./helpers')
+import { bare, conn } from './helpers.js'
 
 describe('get_history_limit', () => {
   const HIST = { enabled: true, plugin: 'karma', good: 5, bad: 1, none: 2 }

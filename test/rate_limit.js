@@ -1,11 +1,11 @@
-const assert = require('node:assert/strict')
+import assert from 'node:assert/strict'
 
-const { after, before, beforeEach, describe, it } = require('node:test')
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const constants = require('haraka-constants')
-const { assertResult } = require('haraka-test-fixtures')
+import * as constants from '@haraka/constants'
+import { assertResult } from '@haraka/test-fixtures'
 
-const { Address, bare, conn, hook, redisPlugin } = require('./helpers')
+import { Address, bare, conn, hook, redisPlugin } from './helpers.js'
 
 const { DENYSOFT, DENYSOFTDISCONNECT } = constants
 
@@ -279,6 +279,21 @@ describe('redis-backed rate limits', () => {
       assert.equal(rc, DENYSOFT)
       assert.equal(msg, 'recipient rate limit exceeded')
       assert.equal(c.results.get(plugin).fail.join(' '), 'rate_rcpt_host')
+    })
+
+    it('a bad TTL unit never leaves a counter without an expiry', async () => {
+      plugin.cfg.rate_rcpt_host['1.2.3.4'] = '2/5x'
+      for (let i = 0; i < 4; i++) await hook(plugin, 'rate_rcpt_host_incr', c)
+      assert.notEqual(await plugin.db.ttl('rate_rcpt_host:1.2.3.4'), -1)
+      assert.match(c.results.get(plugin).err.join(' '), /syntax/)
+    })
+
+    it('enforce reports a bad TTL unit instead of penalizing', async () => {
+      plugin.cfg.rate_rcpt_host['1.2.3.4'] = '2/5x'
+      await plugin.db.set('rate_rcpt_host:1.2.3.4', 9)
+      const { rc } = await hook(plugin, 'rate_rcpt_host_enforce', c)
+      assert.equal(rc, undefined)
+      assert.match(c.results.get(plugin).err.join(' '), /syntax/)
     })
 
     it('enforce records an error on a real WRONGTYPE', async () => {

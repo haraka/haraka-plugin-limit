@@ -1,12 +1,12 @@
 // Shared test factories. This file has no tests of its own; it is required
 // by the sibling test files. (node --test runs it as a zero-test file.)
 
-const { Address } = require('@haraka/email-address')
-const { callHook, makeConnection, makePlugin } = require('haraka-test-fixtures')
+import { Address } from '@haraka/email-address'
+import { callHook, makeConnection, makePlugin } from '@haraka/test-fixtures'
 
 // plugin with limit.ini loaded from test/config/, registered, no redis
 function configured() {
-  return makePlugin('index', { configDir: __dirname })
+  return makePlugin('index', { configDir: import.meta.dirname })
 }
 
 // plugin with an explicit cfg and no redis client (for !this.db paths)
@@ -38,11 +38,4 @@ function hook(plugin, name, connection, ...extra) {
   return callHook(plugin, name, connection, ...extra)
 }
 
-module.exports = {
-  Address,
-  bare,
-  conn,
-  configured,
-  hook,
-  redisPlugin,
-}
+export { Address, bare, conn, configured, hook, redisPlugin }
